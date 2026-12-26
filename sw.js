@@ -1,4 +1,4 @@
-const CACHE_NAME = "habit-tracker-shell-v1";
+const CACHE_NAME = "habit-tracker-shell-v2";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -27,7 +27,6 @@ self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-
   event.respondWith(
     caches.match(event.request).then(cached => {
       if (cached) return cached;

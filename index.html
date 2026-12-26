@@ -68,10 +68,6 @@
     .selected-date{margin:16px 0 8px;color:var(--muted);font-size:.9rem;line-height:1.5}
     .notice{color:var(--muted);font-size:.85rem;line-height:1.5;margin-top:16px}
     .status{min-height:20px;color:var(--muted);font-size:.85rem;margin-top:8px}
-    /* Mobile app refinements */
-    body{padding-bottom:calc(30px + env(safe-area-inset-bottom));}
-    button{min-height:42px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
-    input{font-size:16px;}
     @media(max-width:520px){
       body{padding:12px 8px 30px}.container{padding:18px 14px}
       .add-habit{flex-direction:column}.add-habit button{width:100%}
@@ -87,6 +83,7 @@
     <h1>🌿 Habit Tracker</h1>
     <p class="subtitle">Small steps, beautiful progress.</p>
     <div class="top-actions">
+      <button id="installButton" type="button">📲 Install App</button>
       <button id="themeButton" class="secondary" type="button">🌙 Dark Mode</button>
       <button id="notifyButton" class="secondary" type="button">🔔 Enable reminders</button>
       <button id="soundButton" class="secondary" type="button">🔊 Sound: Off</button>
@@ -137,10 +134,58 @@
   <p class="status" id="statusMessage" role="status" aria-live="polite"></p>
 </main>
 
+<dialog id="installGuide" aria-labelledby="installGuideTitle" style="max-width: min(92vw, 460px); border: 1px solid var(--border); border-radius: 16px; padding: 22px; background: var(--panel); color: var(--text);">
+  <h2 id="installGuideTitle" style="margin-top:0;color:var(--accent-dark)">Install Habit Tracker</h2>
+  <div id="installGuideText" style="line-height:1.6"></div>
+  <button id="closeInstallGuide" type="button" style="margin-top:16px">Got it</button>
+</dialog>
+
 <script>
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
+  let deferredInstallPrompt = null;
+  const installButton = $("installButton");
+  const installGuide = $("installGuide");
+
+  function showInstallGuide() {
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const guide = $("installGuideText");
+    guide.innerHTML = isIOS
+      ? "<p>To add Habit Tracker to your iPhone:</p><ol><li>Open this website in <strong>Safari</strong>.</li><li>Tap the <strong>Share</strong> button.</li><li>Choose <strong>Add to Home Screen</strong>.</li><li>Tap <strong>Add</strong>.</li></ol>"
+      : "<p>To install Habit Tracker:</p><ol><li>Open this website in <strong>Chrome</strong>.</li><li>Tap the <strong>three dots (⋮)</strong> in the top corner.</li><li>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li><li>Confirm by tapping <strong>Install</strong> or <strong>Add</strong>.</li></ol><p>If you do not see the install option, try opening the website in Chrome.</p>";
+    if (typeof installGuide.showModal === "function") installGuide.showModal();
+    else alert(guide.textContent);
+  }
+
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installButton.textContent = "📲 Install App";
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    installButton.textContent = "✓ App Installed";
+    installButton.disabled = true;
+  });
+  installButton.addEventListener("click", async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (choice && choice.outcome === "accepted") {
+        installButton.textContent = "✓ Installing…";
+      } else {
+        setStatus("Installation was cancelled. You can install it later.");
+      }
+    } else {
+      showInstallGuide();
+    }
+  });
+  $("closeInstallGuide").addEventListener("click", () => installGuide.close());
+  installGuide.addEventListener("click", event => {
+    if (event.target === installGuide) installGuide.close();
+  });
   const habitList = $("habitList");
   const habitInput = $("habitInput");
   const today = localDateKey(new Date());
