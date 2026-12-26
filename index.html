@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#718b6b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Habit Tracker">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <meta name="description" content="A calm, simple habit tracker. Build small habits and celebrate steady progress.">
+  <title>Habit Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    :root {
+      color-scheme: light;
+      --page:#e8eee5; --panel:#f8faf6; --card:#e8eee5; --text:#344638;
+      --muted:#788c76; --accent:#718b6b; --accent-dark:#526b50;
+      --border:#c7d3c2; --soft:#dce7d8; --danger:#bd6f6f; --shadow:#b7c5b3;
+    }
+    body.dark {
+      color-scheme:dark;
+      --page:#17211b; --panel:#26352b; --card:#35483a; --text:#e4eee2;
+      --muted:#b5c5b1; --accent:#829d7b; --accent-dark:#b5d0aa;
+      --border:#607964; --soft:#35483a; --danger:#d98f8f; --shadow:#101912;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;padding:28px 14px 48px;font-family:Arial,sans-serif;background:var(--page);color:var(--text);transition:background .25s,color .25s}
+    button,input{font:inherit}
+    button{border:0;border-radius:10px;padding:10px 14px;cursor:pointer;background:var(--accent);color:white;transition:opacity .2s,transform .1s}
+    button:hover{opacity:.9} button:active{transform:scale(.98)}
+    button:focus-visible,input:focus-visible{outline:3px solid #a6c79a;outline-offset:2px}
+    button:disabled{opacity:.4;cursor:not-allowed}
+    .container{width:min(760px,100%);margin:auto;padding:26px;background:var(--panel);border-radius:20px;box-shadow:0 5px 20px var(--shadow)}
+    header{text-align:center} h1{color:var(--accent-dark);margin:4px 0 8px}
+    .subtitle{color:var(--muted);margin:0 0 18px}
+    .top-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:16px 0 24px}
+    .secondary{background:transparent;color:var(--accent-dark);border:1px solid var(--border)}
+    .section-title{margin:22px 0 12px;font-size:1.08rem}
+    .add-habit{display:flex;gap:9px;margin:12px 0 18px}
+    input[type="text"],input[type="time"]{min-width:0;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text)}
+    .add-habit input{flex:1}
+    .habit{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);padding:13px;margin:10px 0;border-radius:12px}
+    .habit-check{width:20px;height:20px;accent-color:var(--accent);flex:0 0 auto}
+    .habit-name{flex:1;min-width:100px;overflow-wrap:anywhere}
+    .habit-name.done{text-decoration:line-through;opacity:.65}
+    .reminder-controls{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:.88rem}
+    .reminder-controls input[type="time"]{width:112px;padding:7px}
+    .reminder-controls input[type="checkbox"]{width:17px;height:17px;accent-color:var(--accent)}
+    .delete-btn{background:var(--danger);padding:8px 11px}
+    .empty{text-align:center;color:var(--muted);padding:18px 8px}
+    .progress{margin-top:22px;padding:17px;background:var(--soft);border-radius:13px;text-align:center}
+    .progress h2{margin:8px 0 4px}.progress p{margin:4px 0;color:var(--muted)}
+    .progress-track{height:9px;background:var(--panel);border-radius:99px;overflow:hidden;margin-top:12px}
+    .progress-fill{height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .2s}
+    .calendar{margin-top:26px;border-top:1px solid var(--border);padding-top:18px}
+    .calendar-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .calendar-head h2{margin:0;font-size:1.15rem}.month-nav{display:flex;gap:7px}
+    .month-nav button{padding:8px 11px}
+    .weekdays,.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+    .weekdays{margin:16px 0 6px;text-align:center;color:var(--muted);font-size:.78rem}
+    .day{min-height:43px;padding:7px 2px;border:1px solid transparent;background:var(--card);color:var(--text);border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+    .day.blank{background:transparent;cursor:default}
+    .day.selected{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+    .day.today{font-weight:bold}
+    .day.future{border-style:dashed;border-color:var(--border)}
+    .day-dot{width:5px;height:5px;border-radius:50%;background:var(--accent)}
+    .selected-date{margin:16px 0 8px;color:var(--muted);font-size:.9rem;line-height:1.5}
+    .notice{color:var(--muted);font-size:.85rem;line-height:1.5;margin-top:16px}
+    .status{min-height:20px;color:var(--muted);font-size:.85rem;margin-top:8px}
+    /* Mobile app refinements */
+    body{padding-bottom:calc(30px + env(safe-area-inset-bottom));}
+    button{min-height:42px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+    input{font-size:16px;}
+    @media(max-width:520px){
+      body{padding:12px 8px 30px}.container{padding:18px 14px}
+      .add-habit{flex-direction:column}.add-habit button{width:100%}
+      .habit{gap:8px}.reminder-controls{width:100%;padding-left:29px}
+      .delete-btn{margin-left:auto}.day{min-height:39px;font-size:.88rem}
+      .calendar-head h2{font-size:1rem}
+    }
+  </style>
+</head>
+<body>
+<main class="container">
+  <header>
+    <h1>🌿 Habit Tracker</h1>
+    <p class="subtitle">Small steps, beautiful progress.</p>
+    <div class="top-actions">
+      <button id="themeButton" class="secondary" type="button">🌙 Dark Mode</button>
+      <button id="notifyButton" class="secondary" type="button">🔔 Enable reminders</button>
+      <button id="soundButton" class="secondary" type="button">🔊 Sound: Off</button>
+      <button id="testSoundButton" class="secondary" type="button">🎵 Test sound</button>
+      <button id="testNotifyButton" class="secondary" type="button">🧪 Test notification</button>
+    </div>
+  </header>
+
+  <section aria-labelledby="habitsTitle">
+    <h2 class="section-title" id="habitsTitle">Today's Habits</h2>
+    <div class="add-habit">
+      <input type="text" id="habitInput" maxlength="70" placeholder="Enter a new habit..." aria-label="New habit name">
+      <button id="addButton" type="button">+ Add Habit</button>
+    </div>
+    <div id="habitList"></div>
+    <div class="empty" id="emptyMessage">🌱 You haven't added any habits yet.<br>Start by creating your first habit!</div>
+    <div class="progress">
+      <div id="progressHeading">🌱 Selected Day's Progress</div>
+      <h2 id="progressText">0% Completed</h2>
+      <p id="progressCount">0 out of 0 habits completed</p>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+  </section>
+
+  <section class="calendar" aria-labelledby="calendarTitle">
+    <div class="calendar-head">
+      <h2 id="calendarTitle">📅 Habit Calendar</h2>
+      <div class="month-nav">
+        <button id="prevMonth" type="button" aria-label="Previous month">‹</button>
+        <button id="nextMonth" type="button" aria-label="Next month">›</button>
+      </div>
+    </div>
+    <div id="monthLabel" class="selected-date"></div>
+    <div class="weekdays" aria-hidden="true">
+      <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+    </div>
+    <div class="calendar-grid" id="calendarGrid"></div>
+    <p class="selected-date" id="selectedDateLabel"></p>
+  </section>
+
+  <p class="notice">
+    Your habits and calendar are saved in this browser on this device. On a shared device,
+    other people using the same browser profile may be able to see them.
+    Sound reminders work while this page is open. Enabling a habit reminder also turns sound on.
+    Browser notifications are optional. Reminders when the app is fully closed still need a
+    separate push-notification service.
+  </p>
+  <p class="status" id="statusMessage" role="status" aria-live="polite"></p>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const habitList = $("habitList");
+  const habitInput = $("habitInput");
+  const today = localDateKey(new Date());
+  let selectedDate = today;
+  let shownMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
+  let habits = readJSON("myHabits", []);
+  let history = readJSON("habitHistory", {});
+  let futurePlans = readJSON("futurePlans", {});
+
+  habits = habits.map((habit, index) => ({
+    id: habit.id || `habit-${Date.now()}-${index}-${Math.random().toString(16).slice(2)}`,
+    name: String(habit.name || "Untitled habit"),
+    reminderTime: habit.reminderTime || "",
+    reminderEnabled: Boolean(habit.reminderEnabled && habit.reminderTime),
+    ...(typeof habit.completed === "boolean" ? {completed: habit.completed} : {})
+  }));
+
+  if (!history[today] && habits.some(h => typeof h.completed === "boolean")) {
+    history[today] = {};
+    habits.forEach(h => { if (typeof h.completed === "boolean") history[today][h.id] = h.completed; });
+  }
+  habits.forEach(h => delete h.completed);
+  saveAll();
+
+  function readJSON(key, fallback) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || "null");
+      return value && typeof value === "object" ? value : fallback;
+    } catch { return fallback; }
+  }
+  function localDateKey(date) {
+    return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+  }
+  function parseDate(key) {
+    const [y,m,d] = key.split("-").map(Number);
+    return new Date(y, m-1, d);
+  }
+  function saveAll() {
+    localStorage.setItem("myHabits", JSON.stringify(habits));
+    localStorage.setItem("habitHistory", JSON.stringify(history));
+    localStorage.setItem("futurePlans", JSON.stringify(futurePlans));
+  }
+  function isFuture(key) { return key > today; }
+  function completedForDate(id) { return Boolean(history[selectedDate] && history[selectedDate][id]); }
+  function plannedForDate(id) { return Boolean(futurePlans[selectedDate] && futurePlans[selectedDate][id]); }
+
+  function renderHabits() {
+    habitList.innerHTML = "";
+    $("emptyMessage").style.display = habits.length ? "none" : "block";
+    const future = isFuture(selectedDate);
+
+    habits.forEach(habit => {
+      const row = document.createElement("div");
+      row.className = "habit";
+
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.className = "habit-check";
+      check.checked = future ? plannedForDate(habit.id) : completedForDate(habit.id);
+      check.setAttribute("aria-label", future ? `Plan ${habit.name}` : `Mark ${habit.name} completed`);
+      check.addEventListener("change", () => {
+        if (future) {
+          futurePlans[selectedDate] ||= {};
+          futurePlans[selectedDate][habit.id] = check.checked;
+        } else {
+          history[selectedDate] ||= {};
+          history[selectedDate][habit.id] = check.checked;
+        }
+        saveAll();
+        renderProgress();
+        renderCalendar();
+        renderHabits();
+      });
+
+      const name = document.createElement("span");
+      name.className = "habit-name" + (!future && check.checked ? " done" : "");
+      name.textContent = future && check.checked ? `${habit.name} — planned` : habit.name;
+
+      const reminder = document.createElement("div");
+      reminder.className = "reminder-controls";
+      const reminderLabel = document.createElement("label");
+      reminderLabel.textContent = "Reminder";
+      const time = document.createElement("input");
+      time.type = "time";
+      time.value = habit.reminderTime || "";
+      time.setAttribute("aria-label", `Reminder time for ${habit.name}`);
+      const enabled = document.createElement("input");
+      enabled.type = "checkbox";
+      enabled.checked = Boolean(habit.reminderEnabled && habit.reminderTime);
+      enabled.disabled = !habit.reminderTime;
+      enabled.setAttribute("aria-label", `Enable reminder for ${habit.name}`);
+
+      time.addEventListener("change", () => {
+        habit.reminderTime = time.value;
+        if (!time.value) habit.reminderEnabled = false;
+        saveAll();
+        renderHabits();
+        updateReminderButton();
+        setStatus("Reminder settings saved.");
+      });
+      enabled.addEventListener("change", async () => {
+        if (enabled.checked) {
+          // Unlock audio directly from this click. Sound reminders do not depend
+          // on browser notification permission.
+          try {
+            await unlockAudio();
+            soundEnabled = true;
+            localStorage.setItem("mySoundEnabled", "true");
+            updateSoundButton();
+          } catch (error) {
+            enabled.checked = false;
+            setStatus(`Could not enable reminder sound: ${error.message}`);
+            return;
+          }
+        }
+
+        habit.reminderEnabled = enabled.checked;
+        saveAll();
+        updateReminderButton();
+        setStatus(enabled.checked
+          ? "Reminder saved with sound. Keep this page open for the reminder to be checked."
+          : "Reminder turned off.");
+      });
+      reminder.append(reminderLabel, time, enabled);
+
+      const del = document.createElement("button");
+      del.className = "delete-btn";
+      del.type = "button";
+      del.textContent = "Delete";
+      del.addEventListener("click", () => {
+        if (!confirm(`Delete "${habit.name}" from your active habits? Past records will remain saved.`)) return;
+        habits = habits.filter(h => h.id !== habit.id);
+        saveAll();
+        renderAll();
+      });
+
+      row.append(check, name, reminder, del);
+      habitList.appendChild(row);
+    });
+    renderProgress();
+  }
+
+  function renderProgress() {
+    const total = habits.length;
+    if (isFuture(selectedDate)) {
+      const planned = habits.filter(h => plannedForDate(h.id)).length;
+      const percent = total ? Math.round(planned / total * 100) : 0;
+      $("progressHeading").textContent = "🗓️ Future Day's Plan";
+      $("progressText").textContent = `${percent}% Planned`;
+      $("progressCount").textContent = `${planned} out of ${total} habits planned`;
+      $("progressFill").style.width = `${percent}%`;
+    } else {
+      const completed = habits.filter(h => completedForDate(h.id)).length;
+      const percent = total ? Math.round(completed / total * 100) : 0;
+      $("progressHeading").textContent = "🌱 Selected Day's Progress";
+      $("progressText").textContent = `${percent}% Completed`;
+      $("progressCount").textContent = `${completed} out of ${total} habits completed`;
+      $("progressFill").style.width = `${percent}%`;
+    }
+  }
+
+  function renderCalendar() {
+    const year = shownMonth.getFullYear(), month = shownMonth.getMonth();
+    $("monthLabel").textContent = shownMonth.toLocaleDateString(undefined, {month:"long",year:"numeric"});
+    const grid = $("calendarGrid");
+    grid.innerHTML = "";
+    const firstDay = new Date(year,month,1).getDay();
+    const daysInMonth = new Date(year,month+1,0).getDate();
+
+    for (let i=0;i<firstDay;i++) {
+      const blank = document.createElement("div");
+      blank.className = "day blank";
+      grid.appendChild(blank);
+    }
+    for (let day=1;day<=daysInMonth;day++) {
+      const key = localDateKey(new Date(year,month,day));
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "day";
+      if (key === selectedDate) button.classList.add("selected");
+      if (key === today) button.classList.add("today");
+      if (isFuture(key)) button.classList.add("future");
+      button.textContent = String(day);
+
+      const doneCount = habits.filter(h => (history[key] || {})[h.id]).length;
+      const planCount = habits.filter(h => (futurePlans[key] || {})[h.id]).length;
+      if ((!isFuture(key) && doneCount > 0) || (isFuture(key) && planCount > 0)) {
+        const dot = document.createElement("span");
+        dot.className = "day-dot";
+        dot.title = isFuture(key) ? `${planCount} planned` : `${doneCount} completed`;
+        button.appendChild(dot);
+      }
+      button.addEventListener("click", () => {
+        selectedDate = key;
+        renderAll();
+      });
+      grid.appendChild(button);
+    }
+    if (selectedDate === today) {
+      $("selectedDateLabel").textContent = "Today — tick habits as you complete them.";
+    } else if (isFuture(selectedDate)) {
+      $("selectedDateLabel").textContent = `${parseDate(selectedDate).toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"})} — choose habits you plan to do. Future habits are plans, not completed tasks.`;
+    } else {
+      $("selectedDateLabel").textContent = `${parseDate(selectedDate).toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"})} — past records are editable.`;
+    }
+  }
+
+  function renderAll() {
+    $("habitsTitle").textContent = isFuture(selectedDate) ? "Planned Habits" : selectedDate === today ? "Today's Habits" : "Past Habits";
+    renderHabits();
+    renderCalendar();
+  }
+
+  function addHabit() {
+    const name = habitInput.value.trim();
+    if (!name) { alert("Please enter a habit name."); return; }
+    if (habits.some(h => h.name.toLowerCase() === name.toLowerCase())) {
+      alert("That habit already exists. Try a different name.");
+      return;
+    }
+    habits.push({id:`habit-${Date.now()}-${Math.random().toString(16).slice(2)}`,name,reminderTime:"",reminderEnabled:false});
+    saveAll();
+    habitInput.value = "";
+    renderAll();
+    setStatus("Habit added and saved.");
+  }
+
+  function setStatus(message) { $("statusMessage").textContent = message; }
+  function applyTheme(theme) {
+    document.body.classList.toggle("dark",theme === "dark");
+    $("themeButton").textContent = theme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
+    localStorage.setItem("myTheme",theme);
+  }
+  function updateReminderButton() {
+    const active = habits.filter(h => h.reminderEnabled && h.reminderTime).length;
+    $("notifyButton").textContent = active ? `🔔 Reminders enabled (${active})` : "🔔 Enable reminders";
+  }
+
+  async function requestNotificationPermission() {
+    if (!("Notification" in window)) {
+      setStatus("This browser does not support notifications.");
+      return false;
+    }
+    if (Notification.permission === "granted") return true;
+    if (Notification.permission === "denied") {
+      setStatus("Chrome is blocking notifications for this page. Allow them in site settings.");
+      return false;
+    }
+    try {
+      return (await Notification.requestPermission()) === "granted";
+    } catch {
+      setStatus("Chrome could not request notification permission. Try opening the app from localhost or HTTPS.");
+      return false;
+    }
+  }
+
+  async function showNotification(title, body, tag) {
+    if (!("Notification" in window) || Notification.permission !== "granted") {
+      throw new Error("Notification permission is not granted.");
+    }
+    const options = {body,tag,icon:"./icon-192.png"};
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      try {
+        const registration = await navigator.serviceWorker.ready;
+        await registration.showNotification(title,options);
+        return;
+      } catch (error) {
+        console.warn("Service worker notification failed; trying browser notification.",error);
+      }
+    }
+    new Notification(title,{body,tag});
+  }
+
+  $("addButton").addEventListener("click",addHabit);
+  habitInput.addEventListener("keydown",event=>{if(event.key==="Enter")addHabit();});
+  $("themeButton").addEventListener("click",()=>applyTheme(document.body.classList.contains("dark")?"light":"dark"));
+  $("prevMonth").addEventListener("click",()=>{shownMonth=new Date(shownMonth.getFullYear(),shownMonth.getMonth()-1,1);renderCalendar();});
+  $("nextMonth").addEventListener("click",()=>{shownMonth=new Date(shownMonth.getFullYear(),shownMonth.getMonth()+1,1);renderCalendar();});
+
+  $("notifyButton").addEventListener("click",async()=>{
+    const allowed = await requestNotificationPermission();
+    if (allowed) setStatus("Notifications are allowed. Use 'Test notification' to check that your browser can display them.");
+  });
+  $("testNotifyButton").addEventListener("click",async()=>{
+    const allowed = await requestNotificationPermission();
+    if (!allowed) return;
+    try {
+      await showNotification("Habit Tracker test 🌿","Notifications are working in this browser.","habit-tracker-test");
+      setStatus("Test notification sent. If it did not appear, check Windows and Chrome notification settings.");
+    } catch (error) {
+      console.error(error);
+      setStatus(`Could not show a notification: ${error.message}`);
+    }
+  });
+
+  // A user gesture is required before browsers allow page audio.
+  let soundEnabled = localStorage.getItem("mySoundEnabled") === "true";
+  let audioContext = null;
+
+  async function unlockAudio() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) throw new Error("This browser does not support page audio.");
+    if (!audioContext) audioContext = new AudioContextClass();
+    if (audioContext.state === "suspended") await audioContext.resume();
+  }
+
+  async function playReminderSound() {
+    if (!soundEnabled) return;
+    await unlockAudio();
+    const start = audioContext.currentTime;
+    [659.25, 783.99, 987.77].forEach((frequency, index) => {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const noteStart = start + index * 0.22;
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(frequency, noteStart);
+      gain.gain.setValueAtTime(0.0001, noteStart);
+      gain.gain.exponentialRampToValueAtTime(0.12, noteStart + 0.035);
+      gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.42);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(noteStart);
+      oscillator.stop(noteStart + 0.45);
+    });
+  }
+
+  function updateSoundButton() {
+    $("soundButton").textContent = soundEnabled ? "🔊 Sound: On" : "🔇 Sound: Off";
+  }
+
+  $("soundButton").addEventListener("click", async () => {
+    try {
+      if (!soundEnabled) {
+        await unlockAudio();
+        soundEnabled = true;
+        localStorage.setItem("mySoundEnabled", "true");
+        updateSoundButton();
+        await playReminderSound();
+        setStatus("Sound is on. Reminder chimes are enabled while this page is open.");
+      } else {
+        soundEnabled = false;
+        localStorage.setItem("mySoundEnabled", "false");
+        updateSoundButton();
+        setStatus("Reminder sound is off.");
+      }
+    } catch (error) {
+      setStatus(`Could not enable sound: ${error.message}`);
+    }
+  });
+
+  $("testSoundButton").addEventListener("click", async () => {
+    try {
+      await unlockAudio();
+      soundEnabled = true;
+      localStorage.setItem("mySoundEnabled", "true");
+      updateSoundButton();
+      await playReminderSound();
+      setStatus("Test chime played. Sound reminders are on.");
+    } catch (error) {
+      setStatus(`Could not play the test sound: ${error.message}`);
+    }
+  });
+
+  const lastSent = new Set();
+  async function checkOpenPageReminders() {
+    // Sound reminders must still run when browser notifications are blocked.
+    const now = new Date();
+    const time = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+    const stamp = `${localDateKey(now)} ${time}`;
+
+    for (const habit of habits) {
+      if (!habit.reminderEnabled || !habit.reminderTime || habit.reminderTime !== time) continue;
+
+      const key = `${stamp}:${habit.id}`;
+      if (lastSent.has(key)) continue;
+
+      // Mark first so a slow notification/audio operation cannot cause repeats.
+      lastSent.add(key);
+
+      try {
+        if (soundEnabled) {
+          await playReminderSound();
+        }
+
+        // A browser notification is optional; the sound is the main reminder.
+        if ("Notification" in window && Notification.permission === "granted") {
+          try {
+            await showNotification("Habit reminder 🌿", `Time for: ${habit.name}`, key);
+          } catch (notificationError) {
+            console.warn("Sound played, but the notification could not be displayed.", notificationError);
+          }
+        }
+
+        setStatus(`Reminder sound played for "${habit.name}".`);
+      } catch (error) {
+        console.error(error);
+        setStatus(`The reminder time arrived, but sound could not play: ${error.message}`);
+      }
+    }
+  }
+
+  applyTheme(localStorage.getItem("myTheme") || "light");
+  updateReminderButton();
+  updateSoundButton();
+  renderAll();
+  checkOpenPageReminders();
+  setInterval(checkOpenPageReminders,5000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkOpenPageReminders();});
+  window.addEventListener("focus",checkOpenPageReminders);
+
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load",()=>{
+      navigator.serviceWorker.register("./sw.js").catch(error=>{
+        console.warn(error);
+        setStatus("The app works, but offline installation support could not be enabled here.");
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>
